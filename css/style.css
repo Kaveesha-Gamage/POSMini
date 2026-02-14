@@ -1,0 +1,114 @@
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 20px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.3s ease-out forwards;
+}
+
+/* Glassmorphism utility if needed */
+.glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* Print Styles */
+
+@media print {
+
+    /* Globally hide common UI elements */
+    aside,
+    main,
+    .page-section,
+    #add-product-modal,
+    #add-vendor-modal,
+    header {
+        display: none !important;
+    }
+
+    /* Ensure body is visible (in case it was hidden) */
+    body {
+        visibility: visible !important;
+        overflow: visible !important;
+        background: white !important;
+        height: auto !important;
+        /* Override h-screen */
+        display: block !important;
+        /* Override flex */
+    }
+
+    /* Force Receipt Area to be visible and position it correctly */
+    #receipt-print-area {
+        display: block !important;
+        /* Overrides .hidden */
+        visibility: visible !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 20px;
+        background: white;
+        z-index: 9999;
+        font-family: 'Courier New', Courier, monospace;
+        /* Monospace for receipts */
+    }
+
+    /* Ensure all children of receipt area are visible */
+    #receipt-print-area * {
+        visibility: visible !important;
+        color: black !important;
+        /* Ensure high contrast */
+    }
+
+    /* Remove print margins if possible */
+    @page {
+        margin: 0.5cm;
+    }
+}

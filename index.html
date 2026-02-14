@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6', // Teal
+                            600: '#0d9488',
+                            900: '#134e4a',
+                        },
+                        dark: {
+                            800: '#1f2937',
+                            900: '#111827',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Dexie.js -->
+    <script src="https://unpkg.com/dexie/dist/dexie.js"></script>
+    <!-- Chart.js (for reports) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="bg-gray-50 text-gray-800 font-sans h-screen flex overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-dark-900 text-white flex flex-col shadow-xl z-20 transition-all duration-300 transform">
+        <div class="h-16 flex items-center justify-center border-b border-gray-700">
+            <h1 class="text-2xl font-bold tracking-wider text-brand-500">POS<span class="text-white">Mini</span></h1>
+        </div>
+
+        <nav class="flex-1 px-4 py-6 space-y-2">
+            <a href="#"
+                class="nav-link active flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-800 hover:text-white transition-colors group"
+                data-target="dashboard">
+                <i class="fas fa-th-large w-6 transition-transform group-hover:scale-110"></i>
+                <span class="font-medium">Dashboard</span>
+            </a>
+            <a href="#"
+                class="nav-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-800 hover:text-white transition-colors group"
+                data-target="pos">
+                <i class="fas fa-cash-register w-6 transition-transform group-hover:scale-110"></i>
+                <span class="font-medium">POS / Billing</span>
+            </a>
+            <a href="#"
+                class="nav-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-800 hover:text-white transition-colors group"
+                data-target="inventory">
+                <i class="fas fa-boxes w-6 transition-transform group-hover:scale-110"></i>
+                <span class="font-medium">Inventory</span>
+            </a>
+            <a href="#"
+                class="nav-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-800 hover:text-white transition-colors group"
+                data-target="vendors">
+                <i class="fas fa-users w-6 transition-transform group-hover:scale-110"></i>
+                <span class="font-medium">Vendors</span>
+            </a>
+            <a href="#"
+                class="nav-link flex items-center px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-800 hover:text-white transition-colors group"
+                data-target="reports">
+                <i class="fas fa-chart-line w-6 transition-transform group-hover:scale-110"></i>
+                <span class="font-medium">Reports</span>
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-gray-700">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-brand-600 flex items-center justify-center text-white font-bold">
+                    A
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-white">Admin User</p>
+                    <p class="text-xs text-gray-400">Online</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-gray-100">
+        <!-- Header -->
+        <header class="h-16 bg-white shadow-sm flex items-center justify-between px-8 z-10">
+            <h2 id="page-title" class="text-xl font-bold text-gray-800">Dashboard</h2>
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <input type="text" placeholder="Global Search..."
+                        class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm w-64 transition-all focus:w-80">
+                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+                <button class="p-2 rounded-full hover:bg-gray-100 text-gray-600 relative">
+                    <i class="fas fa-bell"></i>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="flex-1 overflow-auto p-8 custom-scrollbar">
+
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="page-section animate-fade-in">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Stat Cards -->
+                    <div
+                        class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 uppercase">Total Sales Today</p>
+                                <h3 class="text-2xl font-bold text-gray-800 mt-2" id="dashboard-sales">LKR 0.00</h3>
+                            </div>
+                            <div class="p-3 bg-brand-50 rounded-lg text-brand-600">
+                                <i class="fas fa-coins text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center text-sm">
+                            <span class="text-green-500 font-medium flex items-center gap-1">
+                                <i class="fas fa-arrow-up"></i> 12%
+                            </span>
+                            <span class="text-gray-400 ml-2">vs yesterday</span>
+                        </div>
+                    </div>
+
+                    <div
+                        class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 uppercase">Total Orders</p>
+                                <h3 class="text-2xl font-bold text-gray-800 mt-2" id="dashboard-orders">0</h3>
+                            </div>
+                            <div class="p-3 bg-blue-50 rounded-lg text-blue-600">
+                                <i class="fas fa-shopping-bag text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center text-sm">
+                            <span class="text-blue-500 font-medium flex items-center gap-1">
+                                Active
+                            </span>
+                        </div>
+                    </div>
+
+                    <div
+                        class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 uppercase">Low Stock Items</p>
+                                <h3 class="text-2xl font-bold text-gray-800 mt-2" id="dashboard-lowstock">0</h3>
+                            </div>
+                            <div class="p-3 bg-red-50 rounded-lg text-red-600">
+                                <i class="fas fa-exclamation-triangle text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center text-sm">
+                            <span class="text-red-500 font-medium flex items-center gap-1">
+                                Action Needed
+                            </span>
+                        </div>
+                    </div>
+
+                    <div
+                        class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 uppercase">Total Profit</p>
+                                <h3 class="text-2xl font-bold text-gray-800 mt-2" id="dashboard-profit">LKR 0.00</h3>
+                            </div>
+                            <div class="p-3 bg-purple-50 rounded-lg text-purple-600">
+                                <i class="fas fa-chart-pie text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center text-sm">
+                            <span class="text-gray-400">Estimated</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Sales Table Preview -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800">Recent Transactions</h3>
+                        <button class="text-sm text-brand-600 font-medium hover:text-brand-700">View All</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-6 py-3">Order ID</th>
+                                    <th class="px-6 py-3">Date</th>
+                                    <th class="px-6 py-3">Customer</th>
+                                    <th class="px-6 py-3">Amount</th>
+                                    <th class="px-6 py-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="recent-sales-table">
+                                <!-- JS Injected Rows -->
+                                <tr>
+                                    <td class="px-6 py-4 text-sm text-gray-500" colspan="5">Loading data...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- POS Section -->
+            <section id="pos" class="page-section hidden animate-fade-in h-full">
+                <div class="flex h-full gap-6">
+                    <!-- Product Grid -->
+                    <div
+                        class="flex-1 flex flex-col bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden h-[calc(100vh-8rem)]">
+                        <div class="p-4 border-b border-gray-100 flex gap-4">
+                            <input type="text" id="pos-search" placeholder="Search products..."
+                                class="flex-1 px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <select id="pos-category-filter"
+                                class="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+                                <option value="all">All Categories</option>
+                                <option value="Manufactured">Manufactured</option>
+                                <option value="Vendor">Vendor</option>
+                            </select>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-4 custom-scrollbar">
+                            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="pos-product-grid">
+                                <!-- Products injected via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cart Panel -->
+                    <div
+                        class="w-96 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col h-[calc(100vh-8rem)]">
+                        <div class="p-4 border-b border-gray-100 bg-gray-50">
+                            <h3 class="font-bold text-gray-800">Current Order</h3>
+                            <div class="flex items-center justify-between mt-2">
+                                <span class="text-xs font-medium text-gray-500 uppercase">Pricing Mode:</span>
+                                <div class="flex bg-gray-200 rounded-lg p-1">
+                                    <button
+                                        class="px-3 py-1 text-xs font-medium rounded bg-white shadow-sm text-brand-600 transition-all"
+                                        id="btn-retail">Retail</button>
+                                    <button
+                                        class="px-3 py-1 text-xs font-medium rounded text-gray-500 hover:text-gray-700 transition-all"
+                                        id="btn-wholesale">Wholesale</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar" id="cart-items">
+                            <!-- Cart Items injected via JS -->
+                            <div class="text-center text-gray-400 mt-10">
+                                <i class="fas fa-shopping-cart text-3xl mb-2"></i>
+                                <p>Cart is empty</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-gray-50 border-t border-gray-100">
+                            <div class="space-y-2 mb-4">
+                                <div class="flex justify-between text-sm text-gray-600">
+                                    <span>Subtotal</span>
+                                    <span id="cart-subtotal">LKR 0.00</span>
+                                </div>
+                                <div class="flex justify-between text-sm text-gray-600">
+                                    <span>Discount</span>
+                                    <div class="flex items-center gap-2">
+                                        <input type="text" id="cart-discount"
+                                            class="w-16 px-2 py-1 text-right text-xs border rounded"
+                                            placeholder="Amount or %">
+                                        <span id="cart-discount-display">- LKR 0.00</span>
+                                    </div>
+                                </div>
+                                <div
+                                    class="flex justify-between text-lg font-bold text-gray-800 pt-2 border-t border-gray-200">
+                                    <span>Total</span>
+                                    <span id="cart-total">LKR 0.00</span>
+                                </div>
+                            </div>
+                            <button id="btn-checkout"
+                                class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg shadow-lg shadow-brand-500/30 transition-all transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                                Complete Sale
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Inventory Section -->
+            <section id="inventory" class="page-section hidden animate-fade-in">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-lg text-gray-800">Inventory Management</h3>
+                        <button onclick="openModal('add-product-modal')"
+                            class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors shadow-sm flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Add New Product
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-6 py-3">Code</th>
+                                    <th class="px-6 py-3">Name</th>
+                                    <th class="px-6 py-3">Category</th>
+                                    <th class="px-6 py-3">Type</th>
+                                    <th class="px-6 py-3 text-right">Cost</th>
+                                    <th class="px-6 py-3 text-right">Retail</th>
+                                    <th class="px-6 py-3 text-right">Wholesale</th>
+                                    <th class="px-6 py-3 text-center">Stock</th>
+                                    <th class="px-6 py-3 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="inventory-table">
+                                <!-- JS Injected -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Vendors Section -->
+            <section id="vendors" class="page-section hidden animate-fade-in">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-lg text-gray-800">Vendor Management</h3>
+                        <button onclick="openModal('add-vendor-modal')"
+                            class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors shadow-sm flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Add Vendor
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-6 py-3">Name</th>
+                                    <th class="px-6 py-3">Company</th>
+                                    <th class="px-6 py-3">Contact</th>
+                                    <th class="px-6 py-3 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="vendor-table">
+                                <!-- JS Injected -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reports Section -->
+            <section id="reports" class="page-section hidden animate-fade-in">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+                    <h3 class="font-bold text-lg text-gray-800 mb-4">Sales Reports</h3>
+                    <!-- Chart Placeholder -->
+                    <div
+                        class="h-80 w-full bg-gray-50 rounded-lg flex items-center justify-center border border-dashed border-gray-300">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Modals -->
+    <!-- Add Product Modal -->
+    <div id="add-product-modal"
+        class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div
+            class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-all scale-100 animate-fade-in-up">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <h3 class="font-bold text-gray-800">Add New Product</h3>
+                <button onclick="closeModal('add-product-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <form id="add-product-form" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Product Name</label>
+                            <input type="text" name="name" required
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Product Code (SKU)</label>
+                            <input type="text" name="code" required
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Category</label>
+                            <input type="text" name="category" placeholder="E.g. T-Shirt"
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Type</label>
+                            <select name="type"
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                                <option value="Manufactured">Manufactured</option>
+                                <option value="Vendor">Vendor</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Cost Price</label>
+                            <input type="number" name="costPrice" min="0" step="0.01" required
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Retail Price</label>
+                            <input type="number" name="retailPrice" min="0" step="0.01" required
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Wholesale Price</label>
+                            <input type="number" name="wholesalePrice" min="0" step="0.01" required
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Initial Stock</label>
+                        <input type="number" name="stockQuantity" min="0" required
+                            class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+
+                    <div class="pt-4 flex justify-end gap-3">
+                        <button type="button" onclick="closeModal('add-product-modal')"
+                            class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                        <button type="submit"
+                            class="px-6 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 shadow-lg shadow-brand-500/30">Save
+                            Product</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Vendor Modal -->
+    <div id="add-vendor-modal"
+        class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div
+            class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all scale-100 animate-fade-in-up">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <h3 class="font-bold text-gray-800">Add New Vendor</h3>
+                <button onclick="closeModal('add-vendor-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <form id="add-vendor-form" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Vendor Name</label>
+                        <input type="text" name="name" required
+                            class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Company</label>
+                        <input type="text" name="company" required
+                            class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Contact Info</label>
+                        <input type="text" name="contact" required
+                            class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+
+                    <div class="pt-4 flex justify-end gap-3">
+                        <button type="button" onclick="closeModal('add-vendor-modal')"
+                            class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                        <button type="submit"
+                            class="px-6 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 shadow-lg shadow-brand-500/30">Save
+                            Vendor</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Area (Hidden by default, shown on print) -->
+    <div id="receipt-print-area" class="hidden">
+        <!-- Injected via JS -->
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
